@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+body {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+@utility botao {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold
+    transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900
+    disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@layer components {
+  .campo {
+    @apply min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900
+      placeholder:text-slate-400 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/15 focus:outline-none
+      disabled:bg-slate-100 disabled:text-slate-500;
+  }
+  .rotulo {
+    @apply mb-1 block text-sm font-medium text-slate-600;
+  }
+  .botao-primario {
+    @apply botao bg-slate-900 text-white hover:bg-slate-700;
+  }
+  .botao-secundario {
+    @apply botao border border-slate-300 bg-white text-slate-900 hover:bg-slate-100;
+  }
+}
+
+/* ---------- Ficha de produção (folha A4) ---------- */
+.ficha {
+  width: 210mm;
+  max-width: 100%;
+  background: #fff;
+  color: #000;
+  padding: 8mm;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    overflow: visible !important;
+  }
+  /* imprime somente a ficha */
+  body > *:not(.ficha-camada) {
+    display: none !important;
+  }
+  .ficha-camada {
+    position: static !important;
+    overflow: visible !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+  .ficha {
+    width: auto;
+    padding: 0;
+    box-shadow: none !important;
+  }
+  .nao-imprimir {
+    display: none !important;
+  }
+  .ficha-bloco {
+    break-inside: avoid;
+  }
+}
