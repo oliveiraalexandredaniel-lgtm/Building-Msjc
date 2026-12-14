@@ -1,5 +1,5 @@
 export const STATUS = [
-  "Orçamento",
+  "Compra de material",
   "Aguardando Início",
   "Em Fabricação",
   "Finalizado",

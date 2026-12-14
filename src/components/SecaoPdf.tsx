@@ -19,6 +19,7 @@ export function SecaoPdf({ pedido, salvar }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const caminho = pedido.pdf_url;
   const nome = pedido.pdf_nome_original ?? "projeto.pdf";
+  const temPdf = Boolean(caminho);
 
   // Gera apenas os links temporários; o arquivo só é baixado se alguém pedir.
   useEffect(() => {
@@ -81,41 +82,76 @@ export function SecaoPdf({ pedido, salvar }: Props) {
     }
   }
 
-  return (
-    <section className="rounded-xl border border-slate-200 p-4">
-      <h3 className="mb-3 font-bold">Projeto (PDF)</h3>
+  const estiloBotao = temPdf
+    ? "botao border border-blue-300 bg-white font-bold text-blue-600 hover:bg-blue-100"
+    : "botao border border-red-300 bg-white font-bold text-red-600 hover:bg-red-100";
 
-      <p className="mb-3 flex items-center gap-2 text-sm break-all text-slate-600">
-        <FileText size={18} className="shrink-0" aria-hidden />
-        {caminho ? nome : "Nenhum desenho técnico anexado."}
+  return (
+    <section
+      className={`rounded-xl border-2 p-4 ${
+        temPdf ? "border-blue-200 bg-blue-50/40" : "border-red-200 bg-red-50/40"
+      }`}
+    >
+      <h3 className={`mb-3 font-bold ${temPdf ? "text-blue-600" : "text-red-600"}`}>
+        Projeto (PDF)
+      </h3>
+
+      <p
+        className={`mb-3 flex items-center gap-2 text-sm font-bold break-all ${
+          temPdf ? "text-blue-600" : "text-red-600"
+        }`}
+      >
+        <FileText
+          size={18}
+          className={`shrink-0 ${temPdf ? "text-blue-600" : "text-red-600"}`}
+          aria-hidden
+        />
+        {temPdf ? nome : "Nenhum desenho técnico anexado."}
       </p>
 
       <div className="flex flex-wrap gap-2">
         <input ref={input} type="file" accept="application/pdf,.pdf" className="hidden" onChange={enviar} data-testid="arquivo-pdf" />
-        <button type="button" className="botao-secundario" disabled={enviando} onClick={() => input.current?.click()}>
-          <Upload size={18} aria-hidden /> {enviando ? "Enviando…" : caminho ? "Substituir PDF" : "Anexar PDF"}
+        <button
+          type="button"
+          className={estiloBotao}
+          disabled={enviando}
+          onClick={() => input.current?.click()}
+        >
+          <Upload size={18} aria-hidden /> {enviando ? "Enviando…" : temPdf ? "Substituir PDF" : "Anexar PDF"}
         </button>
         {links && (
           <>
-            <button type="button" className="botao-secundario" onClick={() => setMostrar((v) => !v)}>
+            <button
+              type="button"
+              className={estiloBotao}
+              onClick={() => setMostrar((v) => !v)}
+            >
               <Eye size={18} aria-hidden /> {mostrar ? "Fechar visualização" : "Visualizar"}
             </button>
-            <a className="botao-secundario" href={links.ver} target="_blank" rel="noopener noreferrer">
+            <a
+              className={estiloBotao}
+              href={links.ver}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <ExternalLink size={18} aria-hidden /> Nova aba
             </a>
-            <a className="botao-secundario" href={links.baixar}>
+            <a
+              className={estiloBotao}
+              href={links.baixar}
+            >
               <Download size={18} aria-hidden /> Baixar
             </a>
           </>
         )}
       </div>
 
-      {erro && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
+      {erro && <p role="alert" className="mt-3 rounded-lg bg-red-100 p-3 text-sm font-bold text-red-800">{erro}</p>}
 
       {mostrar && links && (
         <>
-          <iframe src={links.ver} title={`Projeto de ${pedido.cliente_nome}`} className="mt-3 h-[60vh] w-full rounded-lg border border-slate-200" />
-          <p className="mt-1 text-xs text-slate-500 md:hidden">No celular, se o desenho não aparecer acima, use “Nova aba”.</p>
+          <iframe src={links.ver} title={`Projeto de ${pedido.cliente_nome}`} className="mt-3 h-[60vh] w-full rounded-lg border border-blue-200" />
+          <p className="mt-1 text-xs font-bold text-blue-600 md:hidden">No celular, se o desenho não aparecer acima, use “Nova aba”.</p>
         </>
       )}
     </section>
