@@ -35,12 +35,43 @@ const ROTULOS: Record<Campo, string> = {
   sinal_pago: "Sinal pago",
 };
 
+function isoParaBr(iso: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+  const [a, m, d] = iso.split("-");
+  return `${d}/${m}/${a}`;
+}
+
+function mascararDataBr(valor: string): string {
+  const digitos = valor.replace(/\D/g, "").slice(0, 8);
+  if (digitos.length <= 2) return digitos;
+  if (digitos.length <= 4) return `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
+  return `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
+}
+
+function brParaIso(br: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(br);
+  if (!m) return null;
+  const dia = Number(m[1]);
+  const mes = Number(m[2]);
+  const ano = Number(m[3]);
+  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  if (
+    data.getUTCFullYear() !== ano ||
+    data.getUTCMonth() !== mes - 1 ||
+    data.getUTCDate() !== dia
+  ) {
+    return null;
+  }
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+
 export function ModalPedido({ id, pedido, email, hoje, loja, onFechar, onCriado }: Props) {
   const novo = id === null;
   const { carregarDetalhes, versao } = loja;
   // Só os campos que ESTA pessoa mexeu. O resto acompanha o servidor ao vivo.
   const [rascunho, setRascunho] = useState<Partial<Formulario>>({});
   const [origem, setOrigem] = useState<Partial<Formulario>>({}); // valor quando a edição começou
+  const [dataBrEditada, setDataBrEditada] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
@@ -53,6 +84,7 @@ export function ModalPedido({ id, pedido, email, hoje, loja, onFechar, onCriado 
   const alterados = (Object.keys(rascunho) as Campo[]).filter((c) => rascunho[c] !== base[c]);
   const sujo = alterados.length > 0;
   const conflitos = alterados.filter((c) => base[c] !== origem[c]);
+  const valorDataBr = dataBrEditada ?? isoParaBr(form.prazo_entrega);
 
   useEffect(() => {
     if (!id) return;
@@ -99,6 +131,17 @@ export function ModalPedido({ id, pedido, email, hoje, loja, onFechar, onCriado 
     setRascunho((r) => ({ ...r, [campo]: valor }));
   }
 
+  function mudarDataBr(digitado: string) {
+    const mascarado = mascararDataBr(digitado);
+    setDataBrEditada(mascarado);
+    const iso = brParaIso(mascarado);
+    if (iso) {
+      mudar("prazo_entrega", iso);
+    } else if (mascarado === "") {
+      mudar("prazo_entrega", "");
+    }
+  }
+
   async function mudarStatus(status: Status) {
     if (novo) return mudar("status", status);
     setErro(null);
@@ -112,6 +155,9 @@ export function ModalPedido({ id, pedido, email, hoje, loja, onFechar, onCriado 
   async function salvar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
+    if (dataBrEditada !== null && !brParaIso(dataBrEditada)) {
+      return setErro("Informe uma data de entrega válida no formato dd/mm/aaaa.");
+    }
     const invalido = validar(form);
     if (invalido) return setErro(invalido);
 
@@ -139,15 +185,18 @@ export function ModalPedido({ id, pedido, email, hoje, loja, onFechar, onCriado 
     if (!sujo) return;
     const enviado = rascunho;
     const origemEnviada = origem;
+    const dataBrEnviada = dataBrEditada;
     const patch = paraPatch(form, alterados);
     setRascunho({});
     setOrigem({});
+    setDataBrEditada(null);
     try {
       await loja.salvar(id, patch);
       setAviso("Alterações salvas.");
     } catch {
       setRascunho((r) => ({ ...enviado, ...r }));
       setOrigem((o) => ({ ...o, ...origemEnviada }));
+      setDataBrEditada(dataBrEnviada);
       setErro("Não foi possível salvar. Suas alterações continuam aqui — tente novamente.");
     }
   }
@@ -202,7 +251,20 @@ export function ModalPedido({ id, pedido, email, hoje, loja, onFechar, onCriado 
                   <div className="grid gap-3 sm:grid-cols-2">
                     {texto("cliente_nome", { required: true, autoFocus: novo })}
                     {texto("vendedor")}
-                    {texto("prazo_entrega", { type: "date", required: true })}
+                    <label className="block">
+                      <span className="rotulo">{ROTULOS.prazo_entrega} *</span>
+                      <input
+                        className="campo"
+                        name="prazo_entrega"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="dd/mm/aaaa"
+                        maxLength={10}
+                        required
+                        value={valorDataBr}
+                        onChange={(e) => mudarDataBr(e.target.value)}
+                      />
+                    </label>
                     {texto("dias_fabricacao", { type: "number", min: 0, max: 365, inputMode: "numeric" })}
                     <label className="block">
                       <span className="rotulo">Status{!novo && " (salva na hora)"}</span>
@@ -243,7 +305,10 @@ export function ModalPedido({ id, pedido, email, hoje, loja, onFechar, onCriado 
                     <button
                       type="button"
                       className="cursor-pointer font-bold underline"
-                      onClick={() => setRascunho((r) => Object.fromEntries(Object.entries(r).filter(([c]) => !conflitos.includes(c as Campo))))}
+                      onClick={() => {
+                        setRascunho((r) => Object.fromEntries(Object.entries(r).filter(([c]) => !conflitos.includes(c as Campo))));
+                        if (conflitos.includes("prazo_entrega")) setDataBrEditada(null);
+                      }}
                     >
                       Usar a versão dela
                     </button>

@@ -39,7 +39,7 @@ test("ordenação, concluídos no fim, filtros e busca sem acento", () => {
   const lista = [
     pedido({ id: "a", prazo_entrega: "2027-01-20", mdfs: "Carvalho Hanôver 18mm" }),
     pedido({ id: "b", prazo_entrega: "2026-12-01", status: "Entregue" }),
-    pedido({ id: "c", prazo_entrega: "2026-12-15", puxadores: "Cava preto", status: "Orçamento" }),
+    pedido({ id: "c", prazo_entrega: "2026-12-15", puxadores: "Cava preto", status: "Compra de material" }),
   ];
   const ids = (busca: string, status: "Todos" | "Ativos" = "Todos") =>
     filtrarEOrdenar(lista, { busca, status, urgencia: "todas" }, HOJE).map((p) => p.id);

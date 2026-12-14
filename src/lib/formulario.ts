@@ -28,7 +28,7 @@ export function paraFormulario(p: Pedido | null, vendedorPadrao = ""): Formulari
     vendedor: p ? (p.vendedor ?? "") : vendedorPadrao,
     prazo_entrega: p?.prazo_entrega ?? "",
     dias_fabricacao: String(p?.dias_fabricacao ?? 5),
-    status: p?.status ?? "Orçamento",
+    status: p?.status ?? "Compra de material",
     endereco: p?.endereco ?? "",
     itens_pedido: p?.itens_pedido ?? "",
     mdfs: p?.mdfs ?? "",
