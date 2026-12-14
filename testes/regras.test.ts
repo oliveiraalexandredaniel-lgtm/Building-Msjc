@@ -16,13 +16,13 @@ const pedido = (extra: Partial<PedidoResumo> = {}): PedidoResumo => ({
 const em = (dias: number, status: Status = "Em Fabricação") =>
   calcularUrgencia(pedido({ prazo_entrega: somarDias(HOJE, dias), status }), HOJE);
 
-test("faixas de urgência com 5 dias de fabricação", () => {
+test("faixas de urgência por dias corridos até a entrega", () => {
   assert.equal(em(-3).nivel, "critico");
-  assert.equal(em(6).nivel, "critico");
-  assert.equal(em(7).nivel, "critico"); // d+2
-  assert.equal(em(8).nivel, "atencao"); // d+3
-  assert.equal(em(11).nivel, "atencao"); // d+6
-  assert.equal(em(12).nivel, "no_prazo"); // d+7
+  assert.equal(em(10).nivel, "critico");
+  assert.equal(em(15).nivel, "critico"); // até 15 dias = vermelho
+  assert.equal(em(16).nivel, "atencao"); // 16 dias = laranja
+  assert.equal(em(30).nivel, "atencao"); // 30 dias = laranja
+  assert.equal(em(31).nivel, "no_prazo"); // > 30 dias = verde
   assert.equal(em(-3, "Entregue").nivel, "concluido");
   assert.equal(em(1, "Finalizado").nivel, "concluido");
 });

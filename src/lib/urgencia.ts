@@ -10,9 +10,9 @@ export const NOME_URGENCIA: Record<Urgencia, string> = {
   concluido: "Concluído",
 };
 
-// Folgas, em dias corridos, somadas a dias_fabricacao.
-export const FOLGA_CRITICA = 2; // até aqui (inclusive) é CRÍTICO
-export const FOLGA_ATENCAO = 6; // até aqui (inclusive) é ATENÇÃO
+// Limites de prazo em dias corridos até a entrega.
+export const LIMITE_CRITICO = 15; // até 15 dias é CRÍTICO (vermelho)
+export const LIMITE_ATENCAO = 30; // de 16 a 30 dias é ATENÇÃO (laranja)
 
 export function estaConcluido(status: Status): boolean {
   return status === "Finalizado" || status === "Entregue";
@@ -24,13 +24,12 @@ export function calcularUrgencia(
 ) {
   const restantes = diasEntre(hoje, pedido.prazo_entrega);
   const iniciarAte = somarDias(pedido.prazo_entrega, -pedido.dias_fabricacao);
-  const folga = restantes - pedido.dias_fabricacao;
 
   const nivel: Urgencia = estaConcluido(pedido.status)
     ? "concluido"
-    : folga <= FOLGA_CRITICA
+    : restantes <= LIMITE_CRITICO
       ? "critico"
-      : folga <= FOLGA_ATENCAO
+      : restantes <= LIMITE_ATENCAO
         ? "atencao"
         : "no_prazo";
 
